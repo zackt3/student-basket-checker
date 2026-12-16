@@ -1,0 +1,14 @@
+# Allow-list: only the public website and its price data are tracked.
+# Research, interview, report, brief and notes stay private (never committed).
+/*
+!/.gitignore
+!/README.md
+!/docs/
+!/scripts/
+!/tests/
+!/data/
+/data/*
+!/data/build_dataset.py
+!/data/prices.csv
+__pycache__/
+.DS_Store

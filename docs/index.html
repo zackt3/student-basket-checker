@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Basket Checker</title>
+<meta name="description" content="Compare a 14-item student grocery basket across Aldi, Tesco, SuperValu and Dunnes.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+<div class="wrap">
+  <header>
+    <h1>Student Basket Checker</h1>
+    <p class="lead">Pick your groceries and see which shop (or mix of shops) is cheapest.</p>
+    <p class="small" id="accessed"></p>
+  </header>
+
+  <div id="load-error" class="error" role="alert" hidden>
+    Sorry, we could not load the price data. Please check your connection and refresh the page.
+  </div>
+
+  <main id="app" hidden>
+    <section aria-labelledby="h-list" class="panel">
+      <h2 id="h-list">1. Your list</h2>
+      <p class="hint">Tick what you want and choose how many. One "standard" amount of each item is shown under its name.</p>
+      <button type="button" class="btn" id="std-basket">Use the standard student basket</button>
+      <ul id="items" class="items"></ul>
+    </section>
+
+    <section aria-labelledby="h-opt" class="panel">
+      <h2 id="h-opt">2. Options</h2>
+      <fieldset>
+        <legend>Shops I can get to</legend>
+        <div id="store-checks" class="checks"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Compare by</legend>
+        <div class="seg" id="mode-seg">
+          <label><input type="radio" name="mode" value="till" autocomplete="off" checked><span>What I pay at the till</span></label>
+          <label><input type="radio" name="mode" value="unit" autocomplete="off"><span>Fair comparison (same amount everywhere)</span></label>
+        </div>
+        <p class="hint">"At the till" counts whole packs you must buy. "Fair comparison" prices the same amount everywhere, even if a pack is bigger than you need.</p>
+      </fieldset>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="regular" autocomplete="off"> <span>I use the free loyalty cards / Dunnes voucher</span></label>
+      </div>
+      <div class="row">
+        <label for="max-stores">Shops in a mix</label>
+        <select id="max-stores" autocomplete="off">
+          <option value="1">1</option><option value="2" selected>2</option>
+          <option value="3">3</option><option value="4">4</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="sponsored" autocomplete="off"> <span>Show sponsored suggestion (demo)</span></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-res" class="panel">
+      <h2 id="h-res">3. Results</h2>
+      <p id="summary" class="summary" aria-live="polite"></p>
+      <div id="results" tabindex="-1"></div>
+    </section>
+
+    <section class="panel">
+      <details id="prices">
+        <summary>Every price we used</summary>
+        <div id="price-tables"></div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <details>
+        <summary>How this works</summary>
+        <div id="how"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer>Student prototype for a Trinity College module. Not affiliated with any retailer.</footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
