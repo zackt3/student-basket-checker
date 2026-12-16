@@ -9,76 +9,107 @@
 </head>
 <body>
 <a class="skip" href="#results">Skip to results</a>
-<div class="wrap">
-  <header>
-    <h1>Student Basket Checker</h1>
-    <p class="lead">Pick your groceries and see which shop (or mix of shops) is cheapest.</p>
-    <p class="small" id="accessed"></p>
-  </header>
 
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="wordmark" href="#top" aria-label="Student Basket Checker, back to top">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><path d="M4 12h24l-2.6 12.2A3 3 0 0 1 22.5 26.5h-13a3 3 0 0 1-2.9-2.3z" fill="#1a7f4b"/><path d="M10 12l4-7M22 12l-4-7" stroke="#13603a" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M12 16v6M16 16v6M20 16v6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Student Basket Checker</span>
+    </a>
+    <nav aria-label="Page sections">
+      <a href="#how">How it works</a>
+      <a href="#prices" id="nav-prices">Prices</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-in">
+    <h1>Is your weekly shop costing more than it needs to?</h1>
+    <p class="lead">Pick your groceries and see which shop (or mix of shops) is cheapest.</p>
+    <div class="stat" id="hero-stat" hidden>
+      <p class="stat-main" id="hero-stat-text"></p>
+      <p class="stat-small" id="hero-stat-small">at Tesco, shelf prices, at the till</p>
+    </div>
+    <p class="small" id="accessed"></p>
+  </div>
+</section>
+
+<div class="wrap">
   <div id="load-error" class="error" role="alert" hidden>
     Sorry, we could not load the price data. Please check your connection and refresh the page.
   </div>
 
   <main id="app" hidden>
-    <section aria-labelledby="h-list" class="panel">
-      <h2 id="h-list">1. Your list</h2>
-      <p class="hint">Tick what you want and choose how many. One "standard" amount of each item is shown under its name.</p>
-      <button type="button" class="btn" id="std-basket">Use the standard student basket</button>
-      <ul id="items" class="items"></ul>
-    </section>
-
-    <section aria-labelledby="h-opt" class="panel">
-      <h2 id="h-opt">2. Options</h2>
-      <fieldset>
-        <legend>Shops I can get to</legend>
-        <div id="store-checks" class="checks"></div>
-      </fieldset>
-      <fieldset>
-        <legend>Compare by</legend>
-        <div class="seg" id="mode-seg">
-          <label><input type="radio" name="mode" value="till" autocomplete="off" checked><span>What I pay at the till</span></label>
-          <label><input type="radio" name="mode" value="unit" autocomplete="off"><span>Fair comparison (same amount everywhere)</span></label>
+    <section aria-labelledby="h-opt" class="panel toolbar">
+      <h2 id="h-opt">Your options</h2>
+      <div class="tool-grid">
+        <fieldset>
+          <legend>Shops I can get to</legend>
+          <div id="store-checks" class="chips"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Compare by</legend>
+          <div class="seg" id="mode-seg">
+            <label><input type="radio" name="mode" value="till" autocomplete="off" checked><span>What I pay at the till</span></label>
+            <label><input type="radio" name="mode" value="unit" autocomplete="off"><span>Fair comparison (same amount everywhere)</span></label>
+          </div>
+          <p class="hint">"At the till" counts whole packs you must buy. "Fair comparison" prices the same amount everywhere, even if a pack is bigger than you need.</p>
+        </fieldset>
+        <div class="tool-row">
+          <label class="switch"><input type="checkbox" id="regular" role="switch" autocomplete="off"><span class="track" aria-hidden="true"></span><span class="sw-text">I use the free loyalty cards / Dunnes voucher</span></label>
+          <div class="mixsel">
+            <label for="max-stores">Shops in a mix</label>
+            <select id="max-stores" autocomplete="off">
+              <option value="1">1</option><option value="2" selected>2</option>
+              <option value="3">3</option><option value="4">4</option>
+            </select>
+          </div>
+          <label class="check demo"><input type="checkbox" id="sponsored" autocomplete="off"> <span>Show sponsored suggestion (demo)</span></label>
         </div>
-        <p class="hint">"At the till" counts whole packs you must buy. "Fair comparison" prices the same amount everywhere, even if a pack is bigger than you need.</p>
-      </fieldset>
-      <div class="row">
-        <label class="check"><input type="checkbox" id="regular" autocomplete="off"> <span>I use the free loyalty cards / Dunnes voucher</span></label>
-      </div>
-      <div class="row">
-        <label for="max-stores">Shops in a mix</label>
-        <select id="max-stores" autocomplete="off">
-          <option value="1">1</option><option value="2" selected>2</option>
-          <option value="3">3</option><option value="4">4</option>
-        </select>
-      </div>
-      <div class="row">
-        <label class="check"><input type="checkbox" id="sponsored" autocomplete="off"> <span>Show sponsored suggestion (demo)</span></label>
       </div>
     </section>
 
-    <section aria-labelledby="h-res" class="panel">
-      <h2 id="h-res">3. Results</h2>
-      <p id="summary" class="summary" aria-live="polite"></p>
-      <div id="results" tabindex="-1"></div>
-    </section>
+    <div class="layout">
+      <section aria-labelledby="h-list" class="panel basket-col">
+        <h2 id="h-list">Your basket</h2>
+        <p class="hint">Tick what you want and choose how many. One "standard" amount of each item is shown under its name.</p>
+        <button type="button" class="btn" id="std-basket">Use the standard student basket</button>
+        <ul id="items" class="tiles"></ul>
+      </section>
 
-    <section class="panel">
-      <details id="prices">
-        <summary>Every price we used</summary>
+      <section aria-labelledby="h-res" class="panel results-col" id="results-col">
+        <h2 id="h-res">Your results</h2>
+        <p id="summary" class="summary" aria-live="polite"></p>
+        <div id="results" tabindex="-1"></div>
+      </section>
+    </div>
+
+    <section class="band" id="prices" aria-labelledby="h-prices">
+      <h2 id="h-prices">Every price we used</h2>
+      <details id="price-details">
+        <summary>Show the price tables</summary>
         <div id="price-tables"></div>
       </details>
     </section>
 
-    <section class="panel">
-      <details>
-        <summary>How this works</summary>
-        <div id="how"></div>
-      </details>
+    <section class="band" id="how" aria-labelledby="h-how">
+      <h2 id="h-how">How this works</h2>
+      <div id="how-body"></div>
     </section>
   </main>
 
-  <footer>Student prototype for a Trinity College module. Not affiliated with any retailer.</footer>
+  <footer id="about">
+    <p>Student prototype for a Trinity College module. Not affiliated with any retailer.</p>
+    <p id="footer-accessed"></p>
+    <p id="footer-lidl"></p>
+  </footer>
+</div>
+
+<div class="bottombar" id="bottombar" hidden>
+  <span class="bar-text" aria-hidden="true"><span class="bar-label" id="bar-label"></span><span class="bar-val" id="bar-val"></span></span>
+  <button type="button" class="btn" id="see-results">See results</button>
 </div>
 <script type="module" src="app.js"></script>
 </body>

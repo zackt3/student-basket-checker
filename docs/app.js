@@ -20,6 +20,14 @@ function amount(q, unit) {
   return q + ' ' + unit;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function niceDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+  return m ? Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : String(iso);
+}
+const ICONS = { 1: '\uD83E\uDD5B', 2: '\uD83C\uDF5E', 3: '\uD83E\uDD5A', 4: '\uD83E\uDDC8', 5: '\uD83E\uDDC0', 6: '\uD83C\uDF5D', 7: '\uD83E\uDD6B', 8: '\uD83C\uDF5A', 9: '\uD83C\uDF57', 10: '\uD83E\uDD69', 11: '\uD83C\uDF3E', 12: '\uD83E\uDED8', 13: '\uD83C\uDF75', 14: '\uD83C\uDF4C' };
+const CHECK_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3L13 4.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 let data = null;
 const sel = { qty: {}, brand: {}, stores: [], mode: 'till', regular: false, maxStores: 2 };
 let showSponsored = false;
@@ -38,16 +46,21 @@ async function init() {
     $('load-error').hidden = false;
     return;
   }
-  $('accessed').textContent = 'Prices checked ' + data.accessed;
+  const nice = niceDate(data.accessed);
+  $('accessed').textContent = 'Prices checked ' + nice;
+  $('footer-accessed').textContent = 'Prices checked ' + nice;
+  $('footer-lidl').textContent = data.notes.lidl;
   brandItems = new Set(data.offers.filter((o) => o.tier === 'branded').map((o) => o.item_no));
   setStandard();
   buildItems();
   buildStores();
   buildHow();
   $('app').hidden = false;
+  $('bottombar').hidden = false;
   readOptions();
   syncItems();
   bind();
+  heroStat();
   render();
 }
 
@@ -70,20 +83,24 @@ function buildItems() {
   const ul = $('items');
   for (const it of data.items) {
     const id = 'item-' + it.no;
-    const cb = el('input', { type: 'checkbox', id, autocomplete: 'off' });
+    const cb = el('input', { type: 'checkbox', id, autocomplete: 'off', class: 'tile-cb' });
     const spec = el('span', { class: 'spec' }, it.spec + ' · ' + amount(it.target_qty, it.unit));
-    const label = el('label', { for: id }, it.name, spec);
+    const badge = el('span', { class: 'badge' });
+    badge.innerHTML = CHECK_SVG;
+    const body = el('label', { class: 'tile-body', for: id }, cb, badge,
+      el('span', { class: 'icon', 'aria-hidden': 'true' }, ICONS[it.no] || '🛒'),
+      el('span', { class: 't-name' }, it.name), spec);
     const out = el('output', { 'aria-live': 'polite' });
     const minus = el('button', { type: 'button', 'aria-label': 'Fewer ' + it.name }, '−');
     const plus = el('button', { type: 'button', 'aria-label': 'More ' + it.name }, '+');
     const stepper = el('span', { class: 'stepper', role: 'group', 'aria-label': 'Quantity of ' + it.name }, minus, out, plus);
-    const ctrl = el('div', { class: 'ctrl' }, stepper);
+    const ctrl = el('div', { class: 'tile-ctrl' }, stepper);
     let bcb = null;
     if (brandItems.has(it.no)) {
       bcb = el('input', { type: 'checkbox', id: 'brand-' + it.no, autocomplete: 'off', 'aria-label': 'Keep big brand: ' + it.name });
-      ctrl.append(el('label', { class: 'brand', for: 'brand-' + it.no }, bcb, 'Keep big brand'));
+      ctrl.append(el('label', { class: 'pill', for: 'brand-' + it.no }, bcb, el('span', {}, 'Keep big brand')));
     }
-    const li = el('li', { class: 'item' }, el('div', { class: 'name' }, cb, label), ctrl);
+    const li = el('li', { class: 'tile' }, body, ctrl);
     ul.append(li);
     itemRows[it.no] = { li, cb, out, minus, plus, bcb };
     cb.addEventListener('change', () => {
@@ -101,7 +118,7 @@ function syncItems() {
     const r = itemRows[it.no];
     const on = !!sel.qty[it.no];
     r.cb.checked = on;
-    r.li.classList.toggle('off', !on);
+    r.li.classList.toggle('on', on);
     r.out.textContent = on ? sel.qty[it.no] : '0';
     const q = sel.qty[it.no] || 0;
     r.minus.setAttribute('aria-disabled', String(!on || q <= 1));
@@ -122,7 +139,7 @@ function buildStores() {
       sel.stores = storeBoxes.filter((b) => b.cb.checked).map((b) => b.store);
       render();
     });
-    box.append(el('label', {}, cb, s));
+    box.append(el('label', {}, cb, el('span', {}, s)));
   }
 }
 
@@ -134,6 +151,30 @@ function bind() {
   $('regular').addEventListener('change', (e) => { sel.regular = e.target.checked; render(); });
   $('max-stores').addEventListener('change', (e) => { sel.maxStores = Number(e.target.value); render(); });
   $('sponsored').addEventListener('change', (e) => { showSponsored = e.target.checked; render(); });
+  $('see-results').addEventListener('click', () => {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('results-col').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    $('results').focus({ preventScroll: true });
+  });
+  $('nav-prices').addEventListener('click', () => { $('price-details').open = true; });
+}
+
+// Big number in the hero: Tesco store-brand saving, shelf prices, at the till, full default basket.
+function heroStat() {
+  let n = null;
+  try {
+    const qty = {};
+    for (const it of data.items) qty[it.no] = 1;
+    const r = compute(data, { qty, brand: {}, stores: data.stores.slice(), mode: 'till', regular: false, maxStores: 2 });
+    const t = (r.swap || []).find((x) => x.store === 'Tesco');
+    if (t && Number.isFinite(t.saving) && t.saving > 0.5) n = Math.round(t.saving);
+  } catch (e) { n = null; }
+  const p = $('hero-stat-text');
+  p.replaceChildren();
+  $('hero-stat-small').hidden = n == null;
+  if (n != null) p.append('Store brands save about ', el('span', { class: 'stat-num' }, '\u20AC' + n), ' on a typical student basket');
+  else p.append('Store brands save money on a typical student basket');
+  $('hero-stat').hidden = false;
 }
 
 function other(mode) { return mode === 'unit' ? 'till' : 'unit'; }
@@ -174,14 +215,14 @@ function aldiOnlyBlocked(res) {
 }
 const ALDI_MSG = "Aldi is only compared on store brands. Untick 'Keep big brand' or add another shop.";
 
-function setSummary(t) { $('summary').textContent = t; }
+function setSummary(t, label, val) { $('summary').textContent = t; $('bar-label').textContent = label || ''; $('bar-val').textContent = val || t; }
 
 function render() {
   const box = $('results');
   box.replaceChildren();
   const wanted = data.items.filter((i) => sel.qty[i.no]);
-  if (!wanted.length) { box.append(el('p', {}, 'Tick at least one item in your list to see prices.')); setSummary('Tick at least one item to see prices.'); renderPrices(null); return; }
-  if (!sel.stores.length) { box.append(el('p', {}, 'Choose at least one shop under Options.')); setSummary('Choose at least one shop to see prices.'); renderPrices(null); return; }
+  if (!wanted.length) { box.append(el('p', {}, 'Tick at least one item in your basket to see prices.')); setSummary('Tick at least one item to see prices.', '', 'Tick an item'); renderPrices(null); return; }
+  if (!sel.stores.length) { box.append(el('p', {}, 'Choose at least one shop under Your options.')); setSummary('Choose at least one shop to see prices.', '', 'Choose a shop'); renderPrices(null); return; }
 
   let res, resOther;
   try {
@@ -189,7 +230,7 @@ function render() {
     resOther = compute(data, { ...sel, mode: other(sel.mode) });
   } catch (e) {
     box.append(el('div', { class: 'error' }, 'Sorry, something went wrong working out the prices. Please refresh the page.'));
-    setSummary('Something went wrong working out the prices.');
+    setSummary('Something went wrong working out the prices.', '', 'Something went wrong');
     renderPrices(null);
     return;
   }
@@ -198,9 +239,11 @@ function render() {
     const bs = res.stores.find((x) => x.store === res.best.store);
     setSummary('Cheapest single shop: ' + res.best.store + ' ' + eur(res.best.total) + ' \u00B7 ' + caption().toLowerCase().replace('loyalty-card & sale', 'loyalty-card and sale')
       + (bs && bs.voucher > 0 ? ' (includes ' + eur(bs.voucher) + ' ' + res.best.store + ' voucher)' : '')
-      + (res.mix && res.mix.total < res.best.total - 0.004 ? ' \u00B7 a mix of shops can be cheaper' : ''));
+      + (res.mix && res.mix.total < res.best.total - 0.004 ? ' \u00B7 a mix of shops can be cheaper' : ''),
+      (sel.regular ? 'Cheapest single shop \u00B7 loyalty prices \u00B7 ' : 'Cheapest single shop \u00B7 shelf prices \u00B7 ') + MODE_LABEL[sel.mode], res.best.store + ' ' + eur(res.best.total));
   }
-  else setSummary(aldiOnlyBlocked(res) ? ALDI_MSG : 'No single shop stocks everything on your list.');
+  else if (aldiOnlyBlocked(res)) setSummary(ALDI_MSG, '', 'Aldi: store brands only');
+  else setSummary('No single shop stocks everything on your list.', '', 'No single shop has it all');
 
   const cards = el('div', { class: 'cards' });
   cards.append(bestCard(res, resOther), mixCard(res, resOther), swapCard(res));
@@ -217,6 +260,7 @@ function bestCard(res, resOther) {
     return c;
   }
   const st = res.stores.find((s) => s.store === res.best.store);
+  c.classList.add('hero-card');
   c.append(el('div', { class: 'store' }, res.best.store), el('div', { class: 'big' }, eur(res.best.total)), capEl());
   if (st && st.voucher > 0) c.append(voucherNote(st.store, st.voucher));
   const o = storeTotal(resOther, res.best.store);
@@ -288,17 +332,22 @@ function sponsoredCard() {
 }
 
 function rankList(res) {
-  const wrap = el('div', {}, el('h3', { class: 'rank-h' }, 'All shops, cheapest first'), capEl());
+  const wrap = el('div', { class: 'rank-wrap' }, el('h3', { class: 'rank-h' }, 'All shops, cheapest first'), capEl());
   const ol = el('ol', { class: 'rank' });
+  const shown = res.stores.filter((s) => sel.stores.includes(s.store));
+  const max = Math.max(0, ...shown.filter((s) => !s.excluded).map((s) => s.total));
   let n = 0;
-  for (const s of res.stores) {
-    if (!sel.stores.includes(s.store)) continue;
+  for (const s of shown) {
     if (s.excluded) {
       ol.append(el('li', { class: 'ex' }, el('span', {}, el('strong', {}, s.store), ' — not shown: ' + s.excluded)));
     } else {
       n++;
       const extra = s.voucher ? ' (includes ' + eur(s.voucher) + ' ' + s.store + ' voucher)' : '';
-      ol.append(el('li', {}, el('span', {}, el('span', { class: 'pos' }, n + '.'), s.store + extra), el('strong', {}, eur(s.total))));
+      const pct = max > 0 ? Math.max(8, Math.round((s.total / max) * 100)) : 100;
+      const bar = el('div', { class: 'bar', style: 'width:' + pct + '%' }, eur(s.total));
+      ol.append(el('li', { class: n === 1 ? 'best' : '' },
+        el('div', { class: 'rank-top' }, el('span', { class: 'pos' }, n + '.'), s.store + extra),
+        el('div', { class: 'bar-track' }, bar)));
     }
   }
   wrap.append(ol);
@@ -356,12 +405,12 @@ function renderPrices(res) {
 }
 
 function buildHow() {
-  const h = $('how');
+  const h = $('how-body');
   const specs = el('ul');
   for (const it of data.items) specs.append(el('li', {}, el('strong', {}, it.name + ': '), it.spec + ' (' + amount(it.target_qty, it.unit) + ')'));
   const v = data.vouchers && data.vouchers.Dunnes;
   h.append(
-    el('p', {}, 'Prices were checked on ' + data.accessed + ' and may have changed since.'),
+    el('p', {}, 'Prices were checked on ' + niceDate(data.accessed) + ' and may have changed since.'),
     el('p', {}, 'The standard basket:'), specs,
     el('p', {}, '"At the till" counts the nearest whole number of packs, which can be slightly under what you wanted (we flag it). "Fair comparison" only counts the amount you need, so shops with big packs are not unfairly punished.'),
     el('p', {}, 'If you tick the loyalty box we use Clubcard, Real Rewards and sale prices' + (v ? ', and it assumes you get the €' + v.off + ' Dunnes voucher every time you shop at Dunnes (spend €' + v.min_spend + '+)' : '') + '. Multibuy deals are never used.'),
